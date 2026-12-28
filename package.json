@@ -1,0 +1,234 @@
+{
+  "name": "vscode-blood",
+  "displayName": "Blood",
+  "description": "Unofficial Blood language support: highlighting, live diagnostics, navigation, tasks and test running",
+  "version": "0.1.0",
+  "publisher": "tacigar",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tacigar/vscode-blood.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tacigar/vscode-blood/issues"
+  },
+  "homepage": "https://github.com/tacigar/vscode-blood#readme",
+  "keywords": [
+    "blood",
+    "blood-lang",
+    "language-server"
+  ],
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:workspace.blood",
+    "workspaceContains:package.blood"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In an untrusted workspace only highlighting and editing rules work: the blood executable is not started."
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Only highlighting and editing rules work without files on disk."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "blood",
+        "aliases": [
+          "Blood"
+        ],
+        "extensions": [
+          ".blood"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "blood",
+        "scopeName": "source.blood",
+        "path": "./syntaxes/blood.tmLanguage.json"
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "blood"
+      }
+    ],
+    "commands": [
+      {
+        "category": "Blood",
+        "command": "blood.check",
+        "title": "Check Project"
+      },
+      {
+        "category": "Blood",
+        "command": "blood.test",
+        "title": "Test Project"
+      },
+      {
+        "category": "Blood",
+        "command": "blood.lint",
+        "title": "Lint Project"
+      },
+      {
+        "category": "Blood",
+        "command": "blood.restartServer",
+        "title": "Restart Language Server"
+      },
+      {
+        "category": "Blood",
+        "command": "blood.showOutput",
+        "title": "Show Language Server Output"
+      }
+    ],
+    "configuration": {
+      "title": "Blood",
+      "properties": {
+        "blood.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "Path of the `blood` executable. When empty, `blood` is looked up in `PATH`, then in `~/.blood/bin`."
+        },
+        "blood.server.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Run `blood lsp` for diagnostics, hover, go to definition, symbols and folding."
+        },
+        "blood.codeLens.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show Run links above tests and main functions."
+        },
+        "blood.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Log the communication with the language server."
+        }
+      }
+    },
+    "taskDefinitions": [
+      {
+        "type": "blood",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The blood verb, such as check, test, lint, build or run."
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments after the verb."
+          },
+          "cwd": {
+            "type": "string",
+            "description": "The project folder, relative to the workspace folder."
+          }
+        }
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "blood",
+        "label": "Blood",
+        "owner": "blood-task",
+        "source": "blood",
+        "applyTo": "closedDocuments",
+        "fileLocation": [
+          "relative",
+          "${cwd}"
+        ],
+        "severity": "error",
+        "pattern": {
+          "regexp": "\\[check\\] rejected ([\\w-]+): (.*) at (\\S.*?\\.blood):(\\d+):(\\d+)(?: \\(expr \\d+\\))?\\s*$",
+          "code": 1,
+          "message": 2,
+          "file": 3,
+          "line": 4,
+          "column": 5
+        }
+      },
+      {
+        "name": "blood-lint",
+        "label": "Blood lint",
+        "owner": "blood-task",
+        "source": "blood lint",
+        "applyTo": "allDocuments",
+        "fileLocation": [
+          "relative",
+          "${cwd}"
+        ],
+        "severity": "info",
+        "pattern": {
+          "regexp": "^(\\S.*?\\.blood):(\\d+):(\\d+): (\\w+) lint\\[([\\w-]+)\\] (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        }
+      },
+      {
+        "name": "blood-test",
+        "label": "Blood test",
+        "owner": "blood-task",
+        "source": "blood test",
+        "applyTo": "allDocuments",
+        "fileLocation": [
+          "relative",
+          "${cwd}"
+        ],
+        "severity": "error",
+        "pattern": {
+          "regexp": "blood failure: (.*) \\(([^()]+\\.blood):(\\d+)\\)\\s*$",
+          "message": 1,
+          "file": 2,
+          "line": 3
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.js --minify --sourcemap",
+    "watch": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.js --sourcemap --watch",
+    "typecheck": "tsc",
+    "test": "node --test \"test/unit/*.test.ts\"",
+    "test:integration": "npm run build && node test/integration/run.mjs",
+    "vscode:prepublish": "npm run typecheck && npm run build",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "1.100",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vscode-languageclient": "^12.0.0",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
+  }
+}
